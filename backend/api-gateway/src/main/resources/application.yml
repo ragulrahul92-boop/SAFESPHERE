@@ -1,0 +1,78 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+      routes:
+        - id: auth-service
+          uri: lb://AUTH-SERVICE
+          predicates:
+            - Path=/api/auth/**
+          # Auth routes stay open at the gateway level: /register and /login
+          # must be reachable without a token, and /profile is protected by
+          # auth-service's own JWT filter instead.
+
+        - id: phishing-service
+          uri: lb://PHISHING-SERVICE
+          predicates:
+            - Path=/api/phishing/**
+          filters:
+            - JwtAuthentication
+
+        - id: history-service
+          uri: lb://HISTORY-SERVICE
+          predicates:
+            - Path=/api/history/**
+          filters:
+            - JwtAuthentication
+
+        - id: dashboard-service
+          uri: lb://DASHBOARD-SERVICE
+          predicates:
+            - Path=/api/dashboard/**
+          filters:
+            - JwtAuthentication
+
+        - id: notification-service
+          uri: lb://DASHBOARD-SERVICE
+          predicates:
+            - Path=/api/notifications/**
+          filters:
+            - JwtAuthentication
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+jwt:
+  # Must be identical across auth-service, phishing-service, history-service
+  # and the gateway so tokens issued by auth-service validate everywhere.
+  # Override with the JWT_SECRET environment variable in production.
+  secret: ${JWT_SECRET:phishguard-super-secret-key-change-me-in-production-2026}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO

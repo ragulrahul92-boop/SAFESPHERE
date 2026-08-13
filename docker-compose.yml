@@ -1,0 +1,143 @@
+version: "3.9"
+
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: phishguard-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-122800rl}
+    ports:
+      - "3306:3306"
+    volumes:
+      - phishguard-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_PASSWORD:-122800rl}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  discovery-server:
+    build: ./backend/discovery-server
+    container_name: phishguard-discovery-server
+    restart: unless-stopped
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  auth-service:
+    build: ./backend/auth-service
+    container_name: phishguard-auth-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD:-122800rl}
+      JWT_SECRET: ${JWT_SECRET:-phishguard-super-secret-key-change-me-in-production-2026}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+    ports:
+      - "8081:8081"
+
+  phishing-service:
+    build: ./backend/phishing-service
+    container_name: phishguard-phishing-service
+    restart: unless-stopped
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-phishguard-super-secret-key-change-me-in-production-2026}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+    ports:
+      - "8082:8082"
+
+  history-service:
+    build: ./backend/history-service
+    container_name: phishguard-history-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD:-122800rl}
+      JWT_SECRET: ${JWT_SECRET:-phishguard-super-secret-key-change-me-in-production-2026}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+    ports:
+      - "8083:8083"
+
+  mongodb:
+    image: mongo:7.0
+    container_name: phishguard-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - phishguard-mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  dashboard-service:
+    build: ./backend/dashboard-service
+    container_name: phishguard-dashboard-service
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017/phishguard_dashboard
+      JWT_SECRET: ${JWT_SECRET:-phishguard-super-secret-key-change-me-in-production-2026}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+    ports:
+      - "8084:8084"
+
+  api-gateway:
+    build: ./backend/api-gateway
+    container_name: phishguard-api-gateway
+    restart: unless-stopped
+    depends_on:
+      - auth-service
+      - phishing-service
+      - history-service
+      - dashboard-service
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-phishguard-super-secret-key-change-me-in-production-2026}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:8080
+    container_name: phishguard-frontend
+    restart: unless-stopped
+    depends_on:
+      - api-gateway
+    ports:
+      - "5173:80"
+
+volumes:
+  phishguard-mysql-data:
+  phishguard-mongo-data:

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhishGuard AI</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="logo-shield">🛡️</div>
+        <div>
+          <div class="brand-title">PhishGuard AI</div>
+          <div class="brand-sub">Real-Time Web Security</div>
+        </div>
+      </div>
+      <div id="userBadge" class="user-badge hidden">
+        <span id="userEmail">user@example.com</span>
+        <button id="logoutBtn" class="btn-text-danger" title="Sign Out">Logout</button>
+      </div>
+    </header>
+
+    <!-- Message Toast -->
+    <div id="alertBox" class="alert-box hidden"></div>
+
+    <!-- VIEW 1: Login Form -->
+    <div id="loginView" class="view">
+      <div class="card login-card">
+        <h2 class="card-title">Sign In to PhishGuard</h2>
+        <p class="card-sub">Authenticate to enable live URL threat scanning</p>
+        
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="loginEmail">Email Address</label>
+            <input type="email" id="loginEmail" placeholder="e.g. employee@phishguard.com" required value="ragul@example.com">
+          </div>
+          
+          <div class="form-group">
+            <label for="loginPassword">Password</label>
+            <input type="password" id="loginPassword" placeholder="••••••••" required value="Password123!">
+          </div>
+
+          <button type="submit" id="loginBtn" class="btn btn-primary btn-block">
+            Sign In
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- VIEW 2: Scanner View -->
+    <div id="scanView" class="view hidden">
+      <!-- Unsupported URL Banner -->
+      <div id="unsupportedBanner" class="card warning-card hidden">
+        <div class="warning-icon">⚠️</div>
+        <div class="warning-title">Unsupported Page</div>
+        <div class="warning-sub">PhishGuard cannot scan browser internal or local file pages.</div>
+      </div>
+
+      <!-- Website Target Card -->
+      <div id="targetCard" class="card target-card">
+        <div class="card-label">Current Active Website</div>
+        <div id="targetDomain" class="target-domain">Detecting...</div>
+        <div id="targetFullUrl" class="target-url">http://...</div>
+        
+        <button id="scanBtn" class="btn btn-primary btn-block scan-btn">
+          <span>🔍</span> Scan Current Website
+        </button>
+      </div>
+
+      <!-- Loading State -->
+      <div id="loadingState" class="card loading-card hidden">
+        <div class="spinner"></div>
+        <div class="loading-title">Analyzing Website</div>
+        <div class="loading-sub">Running Random Forest ML classifier & API Gateway analysis...</div>
+      </div>
+
+      <!-- Result Card -->
+      <div id="resultCard" class="card result-card hidden">
+        <div class="result-header">
+          <div id="resultBadge" class="result-badge badge-safe">SAFE</div>
+          <div class="risk-pill">
+            Risk Score: <span id="riskScore">0</span>/100
+          </div>
+        </div>
+
+        <div class="result-details">
+          <div class="detail-row">
+            <span class="detail-label">Confidence:</span>
+            <span id="confidenceVal" class="detail-val">N/A</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Model:</span>
+            <span id="modelVal" class="detail-val">Random Forest</span>
+          </div>
+          <div class="detail-row" style="flex-direction: column; align-items: flex-start; gap: 2px;">
+            <span class="detail-label">Recommendation:</span>
+            <p id="recommendationVal" class="detail-text"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Action -->
+    <footer class="app-footer">
+      <button id="openDashboardBtn" class="btn btn-secondary btn-block">
+        🌐 Open PhishGuard Dashboard
+      </button>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
